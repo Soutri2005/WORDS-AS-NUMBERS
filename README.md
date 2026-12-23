@@ -3,7 +3,7 @@
 **Topic:** Embeddings — How Text Becomes Vectors (Word2Vec Intuition)  
 **Author:** Soutri Bose  
 **Stack:** Python, `gensim`, `scikit-learn` (PCA), `matplotlib`, `numpy` (CPU-only)  
-**Live Interactive Demo:** [words-as-numbers-soutri.netlify.app](https://words-as-numbers-soutri.netlify.app)
+**Live Interactive Demo:** [words-as-numbers.netlify.app](https://words-as-numbers.netlify.app)
 
 An interactive exploration of how words are represented as dense numerical vectors so that **similar meaning corresponds to nearby numbers in vector space**.
 
