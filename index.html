@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Words as Numbers: King − Man + Woman = ? | Soutri Bose</title>
+  <meta name="description" content="Interactive explorer for Word2Vec / GloVe word embeddings: inspect vectors, cosine similarity, word analogies, and 2D PCA clusters." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Hero */
+    header.hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 140%);
+      color: #f8fafc;
+      padding: 46px 0 38px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    header.hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4.6vw, 44px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    header.hero p.lead {
+      margin: 0 0 20px;
+      max-width: 720px;
+      font-size: 16.5px;
+      color: #cbd5e1;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .pill code { font-family: var(--mono); font-size: 12px; color: #bfdbfe; }
+
+    /* Sticky nav */
+    nav.section-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav.section-nav .nav-inner {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 20px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    nav.section-nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 7px 13px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+    nav.section-nav a:hover { background: var(--surface-alt); color: var(--text); }
+
+    main { padding: 32px 0 64px; }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 26px;
+      scroll-margin-top: 66px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .step-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .section-desc {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 14px 0 18px;
+    }
+    select, button {
+      font-family: var(--sans);
+      font-size: 13.5px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    select:focus, button:focus { outline: 2px solid #93c5fd; outline-offset: 1px; }
+    button.btn-primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.btn-primary:hover { background: #1d4ed8; }
+    button.btn-chip {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    button.btn-chip.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /* Grid helpers */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--subtle); font-weight: 500; }
+    .stat-val { font-family: var(--mono); font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    /* Vector grid */
+    .vec-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .vec-cell {
+      padding: 7px 4px;
+      border-radius: 7px;
+      text-align: center;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      font-weight: 500;
+    }
+    .vec-cell span.dim {
+      display: block;
+      font-size: 9.5px;
+      opacity: 0.65;
+    }
+
+    /* Heatmap */
+    .heatmap-wrap { overflow-x: auto; margin-top: 18px; }
+    .hm-row {
+      display: grid;
+      grid-template-columns: 132px repeat(50, minmax(12px, 1fr));
+      align-items: center;
+      gap: 1px;
+      margin-bottom: 2px;
+    }
+    .hm-row.divider { border-top: 2px solid var(--text); padding-top: 4px; margin-top: 6px; }
+    .hm-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding-right: 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .hm-cell {
+      height: 22px;
+      border-radius: 2px;
+      position: relative;
+    }
+    .hm-cell:hover { outline: 2px solid #0f172a; z-index: 2; }
+    .hm-caption { font-size: 12.5px; color: var(--subtle); margin-top: 8px; }
+
+    /* Neighbor bars */
+    .rank-list { display: flex; flex-direction: column; gap: 8px; }
+    .rank-item {
+      display: grid;
+      grid-template-columns: 28px 110px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+    .rank-num { color: var(--subtle); font-family: var(--mono); text-align: right; }
+    .rank-word { font-weight: 600; }
+    .bar-track {
+      background: var(--surface-alt);
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--primary); }
+    .bar-fill.green { background: var(--green); }
+    .bar-fill.red { background: var(--red); }
+    .bar-fill.amber { background: var(--amber); }
+    .rank-score { font-family: var(--mono); font-size: 12.5px; font-weight: 600; text-align: right; }
+
+    /* Formula callout */
+    .formula-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .formula-math { font-family: var(--mono); font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .compare-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .compare-card {
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+    .compare-card.high { background: var(--green-soft); border-color: #a7f3d0; }
+    .compare-card.low { background: var(--red-soft); border-color: #fecaca; }
+    .compare-card.diff { background: var(--primary-soft); border-color: #bfdbfe; }
+    .compare-pair { font-size: 14px; font-weight: 700; }
+    .compare-score { font-family: var(--mono); font-size: 28px; font-weight: 800; margin: 4px 0; }
+    .compare-note { font-size: 12.5px; color: var(--muted); }
+
+    /* Interactive calc panel */
+    .subpanel {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 16px;
+    }
+    .subpanel h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
+    .expr-builder {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .expr-op {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: var(--mono);
+    }
+    .answer-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      margin: 12px 0;
+    }
+
+    /* SVG chart containers */
+    .svg-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      position: relative;
+    }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+    .svg-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    /* Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .gallery-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: white;
+    }
+    .gallery-card img { width: 100%; height: auto; display: block; border-bottom: 1px solid var(--border); }
+    .gallery-card .cap { padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    /* Resource links */
+    .link-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .res-link {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .res-link:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .res-link strong { display: block; font-size: 14px; margin-bottom: 3px; color: var(--primary); }
+    .res-link span { font-size: 12.5px; color: var(--muted); }
+
+    .source-tag {
+      font-size: 11.5px;
+      color: var(--subtle);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 40px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    #loading {
+      text-align: center;
+      padding: 60px 20px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .grid-2, .gallery-grid { grid-template-columns: 1fr; }
+      .stats-grid, .link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-cards { grid-template-columns: 1fr; }
+      .vec-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="eyebrow">Embeddings &bull; Word2Vec Intuition</div>
+      <h1>Words as Numbers: King &minus; Man + Woman = ?</h1>
+      <p class="lead">
+        Explore how pretrained word embeddings turn language into geometry &mdash; inspect raw 50-dimensional vectors,
+        measure cosine similarity, solve analogies with vector arithmetic, and visualize semantic clusters in 2D with PCA.
+      </p>
+      <div class="meta-row">
+        <span class="pill">Author: <strong>Soutri Bose</strong></span>
+        <span class="pill">Model: <code>glove-wiki-gigaword-50</code></span>
+        <span class="pill" id="meta-vocab">400,000 words &bull; 50 dimensions</span>
+        <span class="pill">CPU-only &bull; Static Interactive Demo</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="section-nav">
+    <div class="nav-inner">
+      <a href="#vectors">1. Words as Numbers</a>
+      <a href="#neighbors">2. Similar Words</a>
+      <a href="#similarity">3. Cosine Similarity</a>
+      <a href="#analogies">4. Analogies Lab</a>
+      <a href="#clusters">5. 2D PCA Clusters</a>
+      <a href="#gallery">6. Python Plots</a>
+      <a href="#files">7. Code &amp; Guide</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="loading">Loading real pretrained GloVe word vectors...</div>
+    <div id="app" hidden>
+
+      <!-- Section 1: Vectors -->
+      <section class="card" id="vectors">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Step 1</span>
+            <h2>Words as Numbers</h2>
+            <p class="section-desc">
+              Computers cannot read letters or meanings. Every word is stored as a list of 50 floating-point numbers.
+              Select a word below to inspect its exact vector coordinates.
+            </p>
+          </div>
+          <span class="source-tag">Exact GloVe-50 Vectors</span>
+        </div>
+
+        <div class="controls">
+          <label for="vec-word-select" style="font-size:13.5px;font-weight:600;">Inspect word:</label>
+          <select id="vec-word-select"></select>
+          <div id="vec-quick-btns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+
+        <div class="stats-grid" id="vec-stats"></div>
+        <div class="vec-grid" id="vec-grid"></div>
+
+        <div class="heatmap-wrap">
+          <h3 style="font-size:15px;margin:20px 0 8px;">Visual Fingerprint (50-Dimension Heatmap)</h3>
+          <div id="heatmap"></div>
+          <p class="hm-caption">
+            Red = positive dimension value &bull; Blue = negative value. Hover any square to inspect exact value.
+            Compare the <strong>Queen</strong> row directly against <strong>king &minus; man + woman</strong>!
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 2: Nearest Neighbors -->
+      <section class="card" id="neighbors">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Step 2</span>
+            <h2>Finding Similar Words (<code>most_similar</code>)</h2>
+            <p class="section-desc">
+              Similar meaning = nearby vectors. Compare the exact 400,000-word results for <code>king</code> and <code>india</code>,
+              or test any word in the live browser playground.
+            </p>
+          </div>
+          <span class="source-tag">Full 400K Vocab Results</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <h3 style="margin:0 0 10px;font-size:15.5px;">Top 10 similar to <code>'king'</code></h3>
+            <div class="rank-list" id="sim-king-list"></div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 10px;font-size:15.5px;">Top 10 similar to <code>'india'</code></h3>
+            <div class="rank-list" id="sim-india-list"></div>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <h3>Try Live Nearest Neighbors <span class="source-tag" id="pg-size-tag" style="margin-left:6px;"></span></h3>
+          <div class="controls" style="margin:8px 0 12px;">
+            <label for="nn-select" style="font-size:13.5px;font-weight:600;">Query word:</label>
+            <select id="nn-select"></select>
+          </div>
+          <div class="rank-list" id="nn-live-list"></div>
+        </div>
+      </section>
+
+      <!-- Section 3: Cosine Similarity -->
+      <section class="card" id="similarity">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Step 3</span>
+            <h2>Cosine Similarity: <code>(cat, dog)</code> vs <code>(cat, car)</code></h2>
+            <p class="section-desc">
+              Even though &ldquo;cat&rdquo; and &ldquo;car&rdquo; are only one letter apart, embeddings measure <em>meaning</em> using the angle between vectors &mdash; not spelling.
+            </p>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-math">cosine_similarity(a, b) = (a &middot; b) / (||a|| &times; ||b||)</div>
+          <div style="font-size:12.5px;color:var(--muted);">1.0 = identical direction &bull; 0.0 = unrelated &bull; &minus;1.0 = opposite</div>
+        </div>
+
+        <div class="compare-cards">
+          <div class="compare-card high">
+            <div class="compare-pair">cat &harr; dog</div>
+            <div class="compare-score" style="color:var(--green);" id="score-cat-dog">0.9218</div>
+            <div class="compare-note">Both are common pets &amp; animals appearing in similar contexts.</div>
+          </div>
+          <div class="compare-card low">
+            <div class="compare-pair">cat &harr; car</div>
+            <div class="compare-score" style="color:var(--red);" id="score-cat-car">0.3638</div>
+            <div class="compare-note">Almost identical spelling, completely different meaning.</div>
+          </div>
+          <div class="compare-card diff">
+            <div class="compare-pair">Similarity Margin</div>
+            <div class="compare-score" style="color:var(--primary);" id="score-cat-diff">+0.5580</div>
+            <div class="compare-note">Confirmed: <code>sim(cat, dog) &gt; sim(cat, car)</code>.</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:15px;margin:0 0 10px;">Reference Pair Comparison</h3>
+        <div class="rank-list" id="pair-bars"></div>
+
+        <div class="subpanel">
+          <h3>Interactive Cosine Similarity Calculator</h3>
+          <div class="controls" style="margin:8px 0 12px;">
+            <select id="calc-a"></select>
+            <span style="font-weight:700;">&harr;</span>
+            <select id="calc-b"></select>
+          </div>
+          <div id="calc-result" style="font-size:14px;"></div>
+        </div>
+      </section>
+
+      <!-- Section 4: Analogies -->
+      <section class="card" id="analogies">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Step 4</span>
+            <h2>Solving Word Analogies with Vector Arithmetic</h2>
+            <p class="section-desc">
+              Relationships become consistent directions in space. Subtracting <code>man</code> from <code>king</code> removes the &ldquo;male&rdquo; direction; adding <code>woman</code> lands directly on <code>queen</code>.
+            </p>
+          </div>
+          <span class="source-tag">Exact 400K Vocab &amp; Live Explorer</span>
+        </div>
+
+        <div class="controls" style="margin-top:0;">
+          <button class="btn-chip active" data-analogy="king - man + woman">king &minus; man + woman = queen</button>
+          <button class="btn-chip" data-analogy="paris - france + italy">paris &minus; france + italy = rome</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="answer-banner" id="analogy-answer"></div>
+            <div class="rank-list" id="analogy-top5"></div>
+            <p style="font-size:12.5px;color:var(--subtle);margin-top:10px;" id="analogy-note"></p>
+          </div>
+          <div class="svg-box">
+            <svg id="analogy-svg" viewBox="0 0 460 320" aria-label="Analogy vector diagram"></svg>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <h3>Live Custom Analogy Builder</h3>
+          <div class="expr-builder" style="margin:10px 0 12px;">
+            <select id="an-a"></select>
+            <span class="expr-op">&minus;</span>
+            <select id="an-b"></select>
+            <span class="expr-op">+</span>
+            <select id="an-c"></select>
+            <span class="expr-op">=</span>
+            <span id="an-live-top" style="color:var(--primary);font-family:var(--mono);">?</span>
+          </div>
+          <div class="controls" style="margin:0 0 10px;">
+            <button class="btn-chip" data-preset="father,man,woman">father &minus; man + woman</button>
+            <button class="btn-chip" data-preset="prince,man,woman">prince &minus; man + woman</button>
+            <button class="btn-chip" data-preset="tokyo,japan,germany">tokyo &minus; japan + germany</button>
+            <button class="btn-chip" data-preset="walked,walk,run">walked &minus; walk + run</button>
+          </div>
+          <div class="rank-list" id="an-live-list"></div>
+        </div>
+      </section>
+
+      <!-- Section 5: 2D PCA Clusters -->
+      <section class="card" id="clusters">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Step 5</span>
+            <h2>2D PCA Projection: Countries, Animals &amp; Fruits</h2>
+            <p class="section-desc">
+              PCA projects 50-dimensional embeddings down to 2 axes capturing the maximum variance.
+              Even after compressing 50 numbers into 2, the three semantic groups separate cleanly!
+            </p>
+          </div>
+          <span class="source-tag" id="pca-var-tag">49.6% Variance Explained</span>
+        </div>
+
+        <div class="controls" style="margin-top:0;">
+          <button class="btn-chip active" id="toggle-ellipses">Cluster Ellipses</button>
+          <button class="btn-chip active" id="toggle-centroids">Group Centroids</button>
+          <span style="font-size:13px;color:var(--muted);margin-left:auto;">Hover any dot for exact PCA coordinates</span>
+        </div>
+
+        <div class="svg-box" style="padding:14px;">
+          <svg id="cluster-svg" viewBox="0 0 760 440" aria-label="2D PCA cluster scatter plot"></svg>
+          <div class="svg-tooltip" id="cluster-tooltip"></div>
+        </div>
+      </section>
+
+      <!-- Section 6: Generated Python Figures -->
+      <section class="card" id="gallery">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Step 6</span>
+            <h2>High-Resolution Plots from <code>words_as_numbers.py</code></h2>
+            <p class="section-desc">
+              Publication-quality 300 DPI Matplotlib figures saved directly in <code>outputs/</code> for your PPT and 10-minute video demo.
+            </p>
+          </div>
+        </div>
+        <div class="gallery-grid">
+          <div class="gallery-card">
+            <img src="outputs/word_clusters_pca.png" alt="2D PCA word clusters" loading="lazy" />
+            <div class="cap">outputs/word_clusters_pca.png &mdash; 2D PCA Word Clusters</div>
+          </div>
+          <div class="gallery-card">
+            <img src="outputs/analogy_vector_diagram.png" alt="Analogy vector geometry" loading="lazy" />
+            <div class="cap">outputs/analogy_vector_diagram.png &mdash; Analogy Parallelograms</div>
+          </div>
+          <div class="gallery-card">
+            <img src="outputs/vector_heatmap.png" alt="Vector heatmap" loading="lazy" />
+            <div class="cap">outputs/vector_heatmap.png &mdash; 50D Embedding Heatmap</div>
+          </div>
+          <div class="gallery-card">
+            <img src="outputs/similarity_comparison.png" alt="Similarity comparison bar chart" loading="lazy" />
+            <div class="cap">outputs/similarity_comparison.png &mdash; Cosine Similarity Bars</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Code & Resources -->
+      <section class="card" id="files">
+        <div class="section-head">
+          <div>
+            <span class="step-badge">Resources</span>
+            <h2>Project Files &amp; Video Guide</h2>
+            <p class="section-desc">Open the Python script, Google Colab notebook, README, or 10-minute walkthrough script.</p>
+          </div>
+        </div>
+        <div class="link-grid">
+          <a class="res-link" href="words_as_numbers.py"><strong>words_as_numbers.py</strong><span>Full CLI script (GloVe &amp; Word2Vec)</span></a>
+          <a class="res-link" href="words_as_numbers.ipynb"><strong>words_as_numbers.ipynb</strong><span>Google Colab / Kaggle notebook</span></a>
+          <a class="res-link" href="VIDEO_SCRIPT_10MIN.md"><strong>VIDEO_SCRIPT_10MIN.md</strong><span>Natural 10-minute video guide</span></a>
+          <a class="res-link" href="README.md"><strong>README.md</strong><span>Setup, concepts &amp; full results</span></a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      Words as Numbers: King &minus; Man + Woman = ? &bull; Built by <strong>Soutri Bose</strong> &bull;
+      Powered by pretrained <code>glove-wiki-gigaword-50</code> vectors via <code>gensim</code>.
+    </div>
+  </footer>
+
+  <script>
+    const GROUP_COLORS = {
+      Countries: "#2563EB",
+      Animals: "#059669",
+      Fruits: "#DC2626",
+    };
+
+    let DATA = null;
+    let ALL_WORDS = [];
+    let showEllipses = true;
+    let showCentroids = true;
+
+    const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+    const norm = (a) => Math.sqrt(a.reduce((s, x) => s + x * x, 0));
+    const cosine = (a, b) => {
+      const denom = norm(a) * norm(b);
+      return denom === 0 ? 0 : dot(a, b) / denom;
+    };
+    const normalizeVec = (a) => {
+      const n = norm(a) || 1;
+      return a.map((x) => x / n);
+    };
+
+    function valueToColor(val, vmax) {
+      const t = Math.max(-1, Math.min(1, val / vmax));
+      if (t >= 0) {
+        const r = Math.round(255 - t * 35);
+        const g = Math.round(255 - t * 190);
+        const b = Math.round(255 - t * 200);
+        return `rgb(${r},${g},${b})`;
+      }
+      const s = -t;
+      const r = Math.round(255 - s * 220);
+      const g = Math.round(255 - s * 135);
+      const b = Math.round(255 - s * 35);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function fillSelect(el, words, defaultWord) {
+      el.innerHTML = words.map((w) => `<option value="${w}"${w === defaultWord ? " selected" : ""}>${w}</option>`).join("");
+    }
+
+    function renderRankList(container, items, barClassFn) {
+      container.innerHTML = items.map(([word, score], idx) => {
+        const pct = Math.max(2, Math.min(100, Math.round(Math.max(0, score) * 100)));
+        const cls = barClassFn ? barClassFn(word, score, idx) : "";
+        return `
+          <div class="rank-item">
+            <span class="rank-num">${idx + 1}.</span>
+            <span class="rank-word">${word}</span>
+            <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+            <span class="rank-score">${Number(score).toFixed(4)}</span>
+          </div>`;
+      }).join("");
+    }
+
+    // Section 1: Vector Inspector & Heatmap
+    function renderVector(word) {
+      const vec = DATA.vectors[word];
+      const min = Math.min(...vec);
+      const max = Math.max(...vec);
+      const mean = vec.reduce((s, x) => s + x, 0) / vec.length;
+      const l2 = norm(vec);
+      const vmax = Math.max(Math.abs(min), Math.abs(max), 1.8);
+
+      document.getElementById("vec-stats").innerHTML = `
+        <div class="stat-box"><div class="stat-label">Dimensions</div><div class="stat-val">${vec.length}</div></div>
+        <div class="stat-box"><div class="stat-label">Min / Max</div><div class="stat-val" style="font-size:15px;">${min.toFixed(3)} / ${max.toFixed(3)}</div></div>
+        <div class="stat-box"><div class="stat-label">Mean</div><div class="stat-val">${mean.toFixed(4)}</div></div>
+        <div class="stat-box"><div class="stat-label">L2 Norm</div><div class="stat-val">${l2.toFixed(4)}</div></div>`;
+
+      document.getElementById("vec-grid").innerHTML = vec.map((v, i) => {
+        const bg = valueToColor(v, vmax);
+        const textColor = Math.abs(v / vmax) > 0.58 ? "#ffffff" : "#0f172a";
+        return `<div class="vec-cell" style="background:${bg};color:${textColor};" title="dim[${i}] = ${v.toFixed(4)}">
+          <span class="dim">d${i}</span>${v.toFixed(2)}</div>`;
+      }).join("");
+
+      document.querySelectorAll("#vec-quick-btns button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.word === word);
+      });
+    }
+
+    function renderHeatmap() {
+      const computed = DATA.vectors.king.map((x, i) => x - DATA.vectors.man[i] + DATA.vectors.woman[i]);
+      const rows = [
+        { label: "King", vec: DATA.vectors.king },
+        { label: "Man", vec: DATA.vectors.man },
+        { label: "Woman", vec: DATA.vectors.woman },
+        { label: "Queen", vec: DATA.vectors.queen },
+        { label: "king−man+woman", vec: computed },
+        { label: "Paris", vec: DATA.vectors.paris, divider: true },
+        { label: "France", vec: DATA.vectors.france },
+        { label: "London", vec: DATA.vectors.london },
+        { label: "England", vec: DATA.vectors.england },
+      ];
+      const vmax = 2.1;
+      document.getElementById("heatmap").innerHTML = rows.map((r) => `
+        <div class="hm-row${r.divider ? " divider" : ""}">
+          <div class="hm-label">${r.label}</div>
+          ${r.vec.map((v, i) => `<div class="hm-cell" style="background:${valueToColor(v, vmax)}" title="${r.label}[${i}] = ${v.toFixed(4)}"></div>`).join("")}
+        </div>`).join("");
+    }
+
+    // Section 2: Live Nearest Neighbors
+    function renderLiveNeighbors(word) {
+      const target = DATA.vectors[word];
+      const scored = ALL_WORDS
+        .filter((w) => w !== word)
+        .map((w) => [w, cosine(target, DATA.vectors[w])])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8);
+      renderRankList(document.getElementById("nn-live-list"), scored, (_, s) => (s >= 0.7 ? "green" : ""));
+    }
+
+    // Section 3: Cosine Similarity Calculator
+    function renderCosineCalc() {
+      const wa = document.getElementById("calc-a").value;
+      const wb = document.getElementById("calc-b").value;
+      const a = DATA.vectors[wa];
+      const b = DATA.vectors[wb];
+      const dp = dot(a, b);
+      const na = norm(a);
+      const nb = norm(b);
+      const sim = cosine(a, b);
+      const angleDeg = (Math.acos(Math.max(-1, Math.min(1, sim))) * 180) / Math.PI;
+      const color = sim >= 0.7 ? "var(--green)" : sim >= 0.45 ? "var(--primary)" : "var(--red)";
+
+      document.getElementById("calc-result").innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+          <span style="font-family:var(--mono);font-size:22px;font-weight:800;color:${color};">${sim.toFixed(4)}</span>
+          <span style="color:var(--muted);">
+            angle &approx; <strong>${angleDeg.toFixed(1)}&deg;</strong> &bull;
+            dot = <code>${dp.toFixed(3)}</code> &bull;
+            ||${wa}|| = <code>${na.toFixed(3)}</code> &bull;
+            ||${wb}|| = <code>${nb.toFixed(3)}</code>
+          </span>
+        </div>`;
+    }
+
+    // Section 4: Verified Analogy SVG + Live Builder
+    function renderAnalogyView(expr) {
+      document.querySelectorAll("[data-analogy]").forEach((b) => b.classList.toggle("active", b.dataset.analogy === expr));
+      const info = DATA.verified.analogies[expr];
+      document.getElementById("analogy-answer").innerHTML =
+        `${expr.replaceAll("-", "−")} &rarr; <strong>${info.top_answer}</strong> (score: ${info.top_score.toFixed(4)})`;
+
+      renderRankList(
+        document.getElementById("analogy-top5"),
+        info.top_5,
+        (w) => (w === info.expected ? "amber" : "")
+      );
+      document.getElementById("analogy-note").textContent =
+        `Direct raw cosine(${expr}, '${info.expected}') = ${info.direct_cosine_to_expected.toFixed(4)} ` +
+        `(gensim normalizes input vectors before averaging in most_similar).`;
+
+      drawAnalogySVG(expr === "king - man + woman" ? "royalty" : "capitals");
+    }
+
+    function drawAnalogySVG(key) {
+      const svg = document.getElementById("analogy-svg");
+      const geom = DATA.verified.analogy_geometries[key];
+      const pts = geom.points;
+      const entries = Object.values(pts);
+      const xs = entries.map((p) => p.x);
+      const ys = entries.map((p) => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const pad = 48, W = 460, H = 320;
+      const sx = (x) => pad + ((x - minX) / (maxX - minX || 1)) * (W - 2 * pad);
+      const sy = (y) => H - pad - ((y - minY) / (maxY - minY || 1)) * (H - 2 * pad);
+
+      const arrows = key === "royalty"
+        ? [["man", "woman", "#2563EB"], ["king", "queen", "#2563EB"]]
+        : [["england", "london", "#059669"], ["france", "paris", "#059669"], ["italy", "rome", "#059669"]];
+      const target = key === "royalty" ? "queen" : "rome";
+      const dashed = key === "royalty" ? [["man", "king"], ["woman", "queen"]] : [];
+      const below = new Set(["king", "man", "england", "france", "italy", "computed"]);
+
+      let out = `
+        <defs>
+          <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+          </marker>
+          <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>`;
+
+      dashed.forEach(([a, b]) => {
+        out += `<line x1="${sx(pts[a].x)}" y1="${sy(pts[a].y)}" x2="${sx(pts[b].x)}" y2="${sy(pts[b].y)}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+      });
+
+      arrows.forEach(([a, b, col]) => {
+        const mk = col === "#2563EB" ? "url(#arr-blue)" : "url(#arr-green)";
+        out += `<line x1="${sx(pts[a].x)}" y1="${sy(pts[a].y)}" x2="${sx(pts[b].x)}" y2="${sy(pts[b].y)}" stroke="${col}" stroke-width="2.5" marker-end="${mk}"/>`;
+      });
+
+      Object.entries(pts).forEach(([word, p]) => {
+        const cx = sx(p.x), cy = sy(p.y);
+        if (word === "computed") {
+          out += `<polygon points="${cx},${cy-10} ${cx+3},${cy-3} ${cx+10},${cy-3} ${cx+4},${cy+2} ${cx+6},${cy+9} ${cx},${cy+5} ${cx-6},${cy+9} ${cx-4},${cy+2} ${cx-10},${cy-3} ${cx-3},${cy-3}"
+            fill="#F59E0B" stroke="#78350F" stroke-width="1.3"/>`;
+          out += `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Computed</text>`;
+        } else {
+          const isT = word === target;
+          out += `<circle cx="${cx}" cy="${cy}" r="${isT ? 7.5 : 6}" fill="${isT ? "#DC2626" : "#0F172A"}" stroke="white" stroke-width="2"/>`;
+          const ly = below.has(word) ? cy + 19 : cy - 12;
+          out += `<text x="${cx}" y="${ly}" text-anchor="middle" font-size="12.5" font-weight="${isT ? 800 : 600}" fill="${isT ? "#DC2626" : "#0F172A"}">${word[0].toUpperCase() + word.slice(1)}</text>`;
+        }
+      });
+
+      out += `<text x="${W / 2}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#64748B">PC1 (${geom.explained_pct[0]}% var.) &bull; PC2 (${geom.explained_pct[1]}% var.)</text>`;
+      svg.innerHTML = out;
+    }
+
+    function renderLiveAnalogy() {
+      const wa = document.getElementById("an-a").value;
+      const wb = document.getElementById("an-b").value;
+      const wc = document.getElementById("an-c").value;
+      const na = normalizeVec(DATA.vectors[wa]);
+      const nb = normalizeVec(DATA.vectors[wb]);
+      const nc = normalizeVec(DATA.vectors[wc]);
+      const query = na.map((x, i) => x - nb[i] + nc[i]);
+      const exclude = new Set([wa, wb, wc]);
+      const results = ALL_WORDS
+        .filter((w) => !exclude.has(w))
+        .map((w) => [w, cosine(query, DATA.vectors[w])])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+      document.getElementById("an-live-top").textContent = results[0] ? results[0][0] : "?";
+      renderRankList(document.getElementById("an-live-list"), results, (_, __, i) => (i === 0 ? "amber" : ""));
+    }
+
+    // Section 5: Interactive 2D PCA Cluster Plot
+    function drawClusterSVG() {
+      const svg = document.getElementById("cluster-svg");
+      const pts = DATA.verified.cluster_points;
+      const W = 760, H = 440, padL = 62, padR = 36, padT = 32, padB = 54;
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+      const minX = Math.min(...xs) - 0.65, maxX = Math.max(...xs) + 0.65;
+      const minY = Math.min(...ys) - 0.55, maxY = Math.max(...ys) + 0.55;
+      const sx = (x) => padL + ((x - minX) / (maxX - minX)) * (W - padL - padR);
+      const sy = (y) => H - padB - ((y - minY) / (maxY - minY)) * (H - padT - padB);
+
+      let out = "";
+      // Grid lines
+      for (let i = 0; i <= 6; i++) {
+        const gx = padL + (i / 6) * (W - padL - padR);
+        out += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H - padB}" stroke="#e2e8f0" stroke-dasharray="3 4"/>`;
+      }
+      for (let i = 0; i <= 5; i++) {
+        const gy = padT + (i / 5) * (H - padT - padB);
+        out += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#e2e8f0" stroke-dasharray="3 4"/>`;
+      }
+      // Axes
+      out += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#94a3b8"/>`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#94a3b8"/>`;
+
+      const [pc1, pc2] = DATA.verified.pca_explained_variance_pct;
+      out += `<text x="${(padL + W - padR) / 2}" y="${H - 16}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">Principal Component 1 (${pc1}% variance explained)</text>`;
+      out += `<text transform="rotate(-90)" x="${-(padT + H - padB) / 2}" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">Principal Component 2 (${pc2}% variance explained)</text>`;
+
+      // Ellipses + centroids
+      ["Countries", "Animals", "Fruits"].forEach((grp) => {
+        const gp = pts.filter((p) => p.group === grp);
+        const col = GROUP_COLORS[grp];
+        const mx = gp.reduce((s, p) => s + p.x, 0) / gp.length;
+        const my = gp.reduce((s, p) => s + p.y, 0) / gp.length;
+        if (showEllipses) {
+          const rx = Math.max(...gp.map((p) => Math.abs(sx(p.x) - sx(mx)))) + 34;
+          const ry = Math.max(...gp.map((p) => Math.abs(sy(p.y) - sy(my)))) + 28;
+          out += `<ellipse cx="${sx(mx)}" cy="${sy(my)}" rx="${rx}" ry="${ry}" fill="${col}" fill-opacity="0.09" stroke="${col}" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+        }
+        if (showCentroids) {
+          const cx = sx(mx), cy = sy(my);
+          out += `<g transform="translate(${cx},${cy})"><line x1="-6" y1="-6" x2="6" y2="6" stroke="${col}" stroke-width="3"/><line x1="-6" y1="6" x2="6" y2="-6" stroke="${col}" stroke-width="3"/></g>`;
+        }
+      });
+
+      // Custom label nudges for crisp spacing
+      const nudges = {
+        apple: [-26, -6], orange: [0, 21], banana: [0, -14], grape: [0, -14], mango: [-8, 21],
+        elephant: [0, 21], cat: [0, -14], dog: [-8, 21], lion: [0, -14], tiger: [0, -14],
+        india: [0, 21], england: [-16, -12], japan: [16, -12], italy: [-14, -12], france: [0, -14],
+      };
+
+      // Legend
+      out += `<g transform="translate(${padL + 14},${padT + 14})">
+        <rect width="142" height="76" rx="8" fill="white" stroke="#e2e8f0" opacity="0.95"/>
+        ${["Countries", "Animals", "Fruits"].map((g, i) => `
+          <circle cx="16" cy="${20 + i * 20}" r="5.5" fill="${GROUP_COLORS[g]}"/>
+          <text x="29" y="${24 + i * 20}" font-size="12" font-weight="600" fill="#0f172a">${g} (5 words)</text>
+        `).join("")}
+      </g>`;
+
+      // Points
+      pts.forEach((p) => {
+        const cx = sx(p.x), cy = sy(p.y);
+        const col = GROUP_COLORS[p.group];
+        const [dx, dy] = nudges[p.word] || [0, -13];
+        out += `<g class="cluster-pt" data-word="${p.word}" data-group="${p.group}" data-x="${p.x}" data-y="${p.y}" style="cursor:pointer;">
+          <circle cx="${cx}" cy="${cy}" r="8" fill="${col}" stroke="white" stroke-width="2.2"/>
+          <text x="${cx + dx}" y="${cy + dy}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${p.word[0].toUpperCase() + p.word.slice(1)}</text>
+        </g>`;
+      });
+
+      svg.innerHTML = out;
+
+      const tooltip = document.getElementById("cluster-tooltip");
+      svg.querySelectorAll(".cluster-pt").forEach((g) => {
+        g.addEventListener("mouseenter", () => {
+          const w = g.dataset.word;
+          tooltip.innerHTML = `<strong>${w[0].toUpperCase() + w.slice(1)}</strong> (${g.dataset.group})<br/>PC1: ${g.dataset.x}, PC2: ${g.dataset.y}`;
+          tooltip.style.opacity = "1";
+        });
+        g.addEventListener("mousemove", (e) => {
+          const rect = svg.parentElement.getBoundingClientRect();
+          tooltip.style.left = `${e.clientX - rect.left + 14}px`;
+          tooltip.style.top = `${e.clientY - rect.top - 14}px`;
+        });
+        g.addEventListener("mouseleave", () => { tooltip.style.opacity = "0"; });
+        g.addEventListener("click", () => {
+          const w = g.dataset.word;
+          document.getElementById("vec-word-select").value = w;
+          renderVector(w);
+          document.getElementById("vectors").scrollIntoView({ behavior: "smooth" });
+        });
+      });
+    }
+
+    async function init() {
+      const res = await fetch("data/embeddings.json");
+      DATA = await res.json();
+      ALL_WORDS = Object.keys(DATA.vectors).sort();
+
+      document.getElementById("meta-vocab").textContent =
+        `${DATA.vocab_size.toLocaleString()} words • ${DATA.vector_size} dimensions`;
+      document.getElementById("pg-size-tag").textContent =
+        `Interactive subset: ${ALL_WORDS.length} words`;
+      const [pc1, pc2] = DATA.verified.pca_explained_variance_pct;
+      document.getElementById("pca-var-tag").textContent =
+        `${(pc1 + pc2).toFixed(1)}% Variance Explained (PC1 ${pc1}% + PC2 ${pc2}%)`;
+
+      // Section 1
+      const vecSel = document.getElementById("vec-word-select");
+      fillSelect(vecSel, ALL_WORDS, "king");
+      vecSel.addEventListener("change", () => renderVector(vecSel.value));
+      const quickWords = ["king", "queen", "man", "woman", "paris", "france", "london", "england"];
+      const quickBox = document.getElementById("vec-quick-btns");
+      quickBox.innerHTML = quickWords.map((w) => `<button class="btn-chip" data-word="${w}">${w}</button>`).join("");
+      quickBox.querySelectorAll("button").forEach((b) => {
+        b.addEventListener("click", () => {
+          vecSel.value = b.dataset.word;
+          renderVector(b.dataset.word);
+        });
+      });
+      renderVector("king");
+      renderHeatmap();
+
+      // Section 2
+      renderRankList(document.getElementById("sim-king-list"), DATA.verified.most_similar.king);
+      renderRankList(document.getElementById("sim-india-list"), DATA.verified.most_similar.india, () => "green");
+      const nnSel = document.getElementById("nn-select");
+      fillSelect(nnSel, ALL_WORDS, "cat");
+      nnSel.addEventListener("change", () => renderLiveNeighbors(nnSel.value));
+      renderLiveNeighbors("cat");
+
+      // Section 3
+      const pairs = DATA.verified.similarity_pairs;
+      const catDog = pairs.find((p) => p.word_a === "cat" && p.word_b === "dog").score;
+      const catCar = pairs.find((p) => p.word_a === "cat" && p.word_b === "car").score;
+      document.getElementById("score-cat-dog").textContent = catDog.toFixed(4);
+      document.getElementById("score-cat-car").textContent = catCar.toFixed(4);
+      document.getElementById("score-cat-diff").textContent = `+${(catDog - catCar).toFixed(4)}`;
+      renderRankList(
+        document.getElementById("pair-bars"),
+        pairs.map((p) => [`${p.word_a} ↔ ${p.word_b}`, p.score]),
+        (lbl) => (lbl.includes("dog") ? "green" : lbl.includes("car") ? "red" : "")
+      );
+      fillSelect(document.getElementById("calc-a"), ALL_WORDS, "cat");
+      fillSelect(document.getElementById("calc-b"), ALL_WORDS, "dog");
+      document.getElementById("calc-a").addEventListener("change", renderCosineCalc);
+      document.getElementById("calc-b").addEventListener("change", renderCosineCalc);
+      renderCosineCalc();
+
+      // Section 4
+      document.querySelectorAll("[data-analogy]").forEach((b) => {
+        b.addEventListener("click", () => renderAnalogyView(b.dataset.analogy));
+      });
+      renderAnalogyView("king - man + woman");
+      fillSelect(document.getElementById("an-a"), ALL_WORDS, "father");
+      fillSelect(document.getElementById("an-b"), ALL_WORDS, "man");
+      fillSelect(document.getElementById("an-c"), ALL_WORDS, "woman");
+      ["an-a", "an-b", "an-c"].forEach((id) => document.getElementById(id).addEventListener("change", renderLiveAnalogy));
+      document.querySelectorAll("[data-preset]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const [a, br, c] = b.dataset.preset.split(",");
+          document.getElementById("an-a").value = a;
+          document.getElementById("an-b").value = br;
+          document.getElementById("an-c").value = c;
+          renderLiveAnalogy();
+        });
+      });
+      renderLiveAnalogy();
+
+      // Section 5
+      document.getElementById("toggle-ellipses").addEventListener("click", (e) => {
+        showEllipses = !showEllipses;
+        e.target.classList.toggle("active", showEllipses);
+        drawClusterSVG();
+      });
+      document.getElementById("toggle-centroids").addEventListener("click", (e) => {
+        showCentroids = !showCentroids;
+        e.target.classList.toggle("active", showCentroids);
+        drawClusterSVG();
+      });
+      drawClusterSVG();
+
+      document.getElementById("loading").hidden = true;
+      document.getElementById("app").hidden = false;
+    }
+
+    init().catch((err) => {
+      document.getElementById("loading").textContent =
+        "Could not load data/embeddings.json. Run via a local HTTP server (python -m http.server) or view the deployed site.";
+      console.error(err);
+    });
+  </script>
+</body>
+</html>
