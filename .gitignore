@@ -6,5 +6,6 @@ __pycache__/
 venv/
 env/
 gensim-data/
+.netlify/
 .DS_Store
 Thumbs.db
